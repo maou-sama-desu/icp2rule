@@ -1,5 +1,4 @@
 import ipaddress
-import re
 from pathlib import Path
 
 INPUT_DIR = Path(__file__).parent / "raw_domain_list"
@@ -15,24 +14,27 @@ def is_ip(value: str) -> bool:
         return False
 
 
-# def has_cjk(value: str) -> bool:
-#     """Check if the string contains CJK (Chinese/Japanese/Korean) characters."""
-#     return bool(re.search(r"[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]", value))
+def to_ascii_domain(domain: str) -> str:
+    """Convert an IDN domain to ASCII Punycode if needed.
+
+    Uses Python's built-in IDNA codec (RFC 3490/5891).
+    """
+    return domain.encode("idna").decode("ascii")
 
 
 def transform_domain(domain: str) -> str | None:
     """Transform a domain for Surge rules.
 
+    - IDN domains: convert to Punycode ASCII (e.g. 例子.com → xn--fsq.com)
     - IP addresses: keep as-is
-    - Domains with CJK characters: discard (return None)
     - Regular domains: prepend a '.'
     """
     domain = domain.strip()
     if not domain:
         return None
 
-    # if has_cjk(domain):
-    #     return None
+    # Convert IDN (e.g. 例子.com) to Punycode (xn--fsq.com)
+    domain = to_ascii_domain(domain)
 
     # if domain.endswith(".cn"):
     #     return None
